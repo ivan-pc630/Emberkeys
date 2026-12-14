@@ -74,7 +74,7 @@ npm run dev      # run in development mode
 npm run build    # build the installer for your platform
 ```
 
-Pushing a tag like `v2.0.0` builds macOS and Windows installers with GitHub Actions (`.github/workflows/build.yml`).
+GitHub Actions (`.github/workflows/build.yml`) builds the macOS and Windows installers. Run the *Build* workflow with a version such as `v2.0.1` (or push that tag) and it also prepares a draft release with the installers and the OpenRGB source code attached.
 
 ## Adding a keyboard
 
@@ -84,7 +84,7 @@ To add a built-in driver, see `src-tauri/src/devices.rs` (`INTERNAL`) and `src-t
 ## Credits
 
 - The HyperX Alloy Origins 60 LED protocol is documented by the [OpenRGB](https://gitlab.com/CalcProgrammer1/OpenRGB) project (Derek Huber's Alloy Origins 60/65 controller) and by [hyperrust](https://crates.io/crates/hyperrust). Emberkeys's driver is an independent implementation of that protocol.
-- [OpenRGB](https://openrgb.org) is bundled unmodified in the installers (GPL-2.0-or-later; license in the app resources, source at https://codeberg.org/OpenRGB/OpenRGB). It is downloaded at build time by `scripts/fetch-openrgb.mjs`.
+- [OpenRGB](https://openrgb.org) is bundled unmodified in the installers (GPL-2.0-or-later; license in the app resources; the complete source code of the bundled version is attached to every release, and is also at https://codeberg.org/OpenRGB/OpenRGB). It is downloaded at build time by `scripts/fetch-openrgb.mjs`.
 - Emberkeys talks to OpenRGB with its own small client for the [OpenRGB SDK protocol](https://gitlab.com/CalcProgrammer1/OpenRGB/-/wikis/OpenRGB-SDK-Documentation) (`src-tauri/src/lighting/openrgb.rs`).
 - [Lucide](https://lucide.dev) icons (ISC license).
 - [Tauri](https://tauri.app) and the other Rust libraries listed, with their licenses, in [`THIRD_PARTY_LICENSES.txt`](THIRD_PARTY_LICENSES.txt) (regenerate it with `python3 scripts/third-party-licenses.py`).
