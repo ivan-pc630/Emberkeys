@@ -68,3 +68,33 @@ int hx_send_frame(const unsigned char *rgb) {
     }
     return 0;
 }
+
+int hx_set_report(const unsigned char *buf64, int windex) {
+    if (!dev) return -1;
+    unsigned char tmp[64];
+    memcpy(tmp, buf64, 64);
+    IOUSBDevRequest req;
+    req.bmRequestType = 0x21;
+    req.bRequest = 0x09;
+    req.wValue = (0x03 << 8) | 0x00;
+    req.wIndex = (UInt16)windex;
+    req.wLength = 64;
+    req.pData = tmp;
+    IOReturn e = (*dev)->DeviceRequest(dev, &req);
+    return e == kIOReturnSuccess ? 0 : (int)e;
+}
+
+int hx_get_report(unsigned char *out64, int windex) {
+    if (!dev) return -1;
+    IOUSBDevRequest req;
+    req.bmRequestType = 0xA1;          /* device -> host, class, interface */
+    req.bRequest = 0x01;               /* GET_REPORT */
+    req.wValue = (0x03 << 8) | 0x00;   /* feature report, ID 0 */
+    req.wIndex = (UInt16)windex;
+    req.wLength = 64;
+    req.pData = out64;
+    req.wLenDone = 0;
+    IOReturn e = (*dev)->DeviceRequest(dev, &req);
+    if (e != kIOReturnSuccess) return e < 0 ? (int)e : -2;
+    return (int)req.wLenDone;
+}

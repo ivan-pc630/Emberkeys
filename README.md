@@ -8,6 +8,7 @@ It now does three things for any keyboard:
 | | What it does | Works with |
 |---|---|---|
 | **Lighting** | 8 effects (static, per-key painting, rainbow wave, spectrum, breathing, gradient, pulse, off), brightness, speed, direction, and keys that light up when you press them (key, ripple or row). Colors stay on when the window is closed. | HyperX Alloy Origins 60 (built-in driver). Hundreds of other RGB keyboards through [OpenRGB](https://openrgb.org), which ships inside Emberkeys. |
+| **Onboard memory** | Saves the current lighting into one of the keyboard's 3 onboard profiles, so it stays on with Emberkeys closed or on another computer (animated effects are saved as a still frame). | HyperX Alloy Origins 60. |
 | **Key remapping** | Per keyboard: Mac-style function keys (brightness, Mission Control, Spotlight, media, volume), Alt/Windows swapped to ⌥/⌘, the missing ISO `< >` key on Right Ctrl, Menu as Option / AltGr. | Any keyboard. |
 | **Macros** | A key combination types a text, opens an app or opens a website. | Any keyboard. |
 
@@ -46,6 +47,7 @@ The HyperX Alloy Origins 60 does not need OpenRGB.
 
 - **App**: [Tauri 2](https://tauri.app) — a Rust core with a small HTML/CSS/JS interface (`ui/`). Icons are from [Lucide](https://lucide.dev).
 - **HyperX driver** (`src-tauri/src/lighting/hyperx.rs`): sends the LED frames as USB feature reports — on macOS as raw USB control requests through IOKit (`src-tauri/native/hxusb.c`), so it works next to other software that holds the keyboard; on Windows through hidapi.
+- **Onboard memory** (`hyperx::onboard`): the same packets HyperX NGENUITY sends when it saves a profile, reconstructed from a USB capture and checked with the keyboard's own 16-bit checksum after every block. See [`docs/hyperx-onboard-protocol.md`](docs/hyperx-onboard-protocol.md).
 - **Remapping on macOS** uses the system's own `hidutil` key mapping for each keyboard (vendor/product ID), so it needs no driver or permission. Function keys are mapped straight to media, brightness and Apple usages.
 - **Remapping on Windows** uses a low-level keyboard hook. Windows does not tell that hook which keyboard a key came from, so remappings apply to all keyboards while a configured keyboard is connected.
 - **Macros and reactive lighting** use an event tap on macOS and the same keyboard hook on Windows.

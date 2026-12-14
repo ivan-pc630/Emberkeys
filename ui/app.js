@@ -297,6 +297,30 @@ const OPTIONS = [
   ["isoKeyOnRightControl", "Tasto < > sul Ctrl destro", "Aggiunge il tasto delle tastiere europee che manca nel layout americano.", "Aggiunge il tasto delle tastiere europee che manca nel layout americano."],
   ["menuAsOption", "Menu come Opzione destro", "Il tasto Menu diventa ⌥, utile per @ # [ ] con il layout italiano.", "Il tasto Menu diventa Alt Gr, utile per @ # [ ] con il layout italiano."],
 ];
+// salvataggio delle luci nella memoria interna della HyperX (3 profili)
+let onboardProfile = 1;
+function onboardBlock() {
+  const busy = S.light.onboardBusy;
+  const seg = h("div", { class: "seg", style: "width:150px" }, [1, 2, 3].map((p) =>
+    h("button", { class: p === onboardProfile ? "on" : "", disabled: busy, title: "Profilo " + p,
+      onclick: () => { onboardProfile = p; renderKeys(); } }, String(p))));
+  const msg = busy ? "Salvataggio in corso… non scollegare la tastiera."
+    : S.light.onboardMessage || "Salva i colori che vedi ora (gli effetti animati vengono salvati fermi). Restano accesi anche con Emberkeys chiusa o su un altro computer.";
+  return h("div", { class: "opt", style: "margin-top:6px" },
+    h("div", { class: "txt" }, h("b", {}, "Salva le luci nella tastiera"),
+      h("span", { style: S.light.onboardOk === false ? "color:var(--warn)" : "" }, msg)),
+    seg,
+    h("button", { class: "btn accent", disabled: busy, onclick: async () => {
+        try {
+          await invoke("save_to_keyboard", { profile: onboardProfile });
+          S.light.onboardBusy = true;
+        } catch (e) {
+          S.light.onboardOk = false; S.light.onboardMessage = "Salvataggio non riuscito: " + e;
+        }
+        renderKeys();
+      } }, ic(busy ? "hourglass" : "layers", 14), busy ? "Salvo…" : "Salva nel profilo " + onboardProfile));
+}
+
 function renderKeys() {
   const mac = S.platform === "macos";
   const el = $("#tab-keys");
@@ -324,7 +348,8 @@ function renderKeys() {
         h("input", { type: "checkbox", class: "switch", checked: !!cfg[key], onchange: async (e) => {
             cfg[key] = e.target.checked; S.configs[k.id] = cfg;
             await invoke("set_keyboard_config", { id: k.id, config: cfg });
-          } })))));
+          } }))),
+      k.lighting === "interno" ? onboardBlock() : null));
   }
   const orgbText = !S.general.openrgbBuiltin && !S.light.openrgbRunning
     ? "Spento. Attivalo se usi una tastiera RGB di un'altra marca. La HyperX Alloy Origins 60 non ne ha bisogno."

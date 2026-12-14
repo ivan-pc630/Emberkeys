@@ -22,6 +22,11 @@ pub struct LightStatus {
     pub openrgb_keyboards: Vec<String>,
     /// OpenRGB è quello incluso in Emberkeys (non uno installato a parte)
     pub openrgb_bundled: bool,
+    /// salvataggio nella memoria interna della tastiera in corso
+    pub onboard_busy: bool,
+    /// esito dell'ultimo salvataggio nella memoria interna
+    pub onboard_ok: Option<bool>,
+    pub onboard_message: Option<String>,
 }
 
 pub struct Shared {
@@ -31,6 +36,8 @@ pub struct Shared {
     /// colori attuali di ogni tasto di LAYOUT (la barra spaziatrice ha 3 valori)
     pub preview: RwLock<Vec<Vec<[u8; 3]>>>,
     pub start: Instant,
+    /// profilo interno (1..=3) in cui salvare le luci attuali, chiesto dall'interfaccia
+    pub onboard_request: Mutex<Option<u8>>,
 }
 
 impl Shared {
@@ -41,6 +48,7 @@ impl Shared {
             status: RwLock::new(LightStatus::default()),
             preview: RwLock::new(LAYOUT.iter().map(|k| vec![[0, 0, 0]; k.hyperx.len().max(1)]).collect()),
             start: Instant::now(),
+            onboard_request: Mutex::new(None),
         })
     }
     pub fn now(&self) -> f64 {
@@ -81,6 +89,24 @@ pub fn start(shared: Arc<Shared>) {
         .expect("thread luci");
 }
 
+/// Salva nella memoria interna della HyperX usando il collegamento già aperto,
+/// oppure aprendone uno solo per il salvataggio.
+fn save_onboard(
+    device: &mut Option<(hyperx::Device, &'static str)>,
+    profile: u8,
+    colors: &[[u8; 3]; hyperx::LED_COUNT],
+) -> Result<(), String> {
+    if let Some((dev, _)) = device.as_mut() {
+        return hyperx::onboard::save(dev, profile, colors);
+    }
+    for m in INTERNAL {
+        if let Some(mut d) = hyperx::Device::open(m.vid, m.pid) {
+            return hyperx::onboard::save(&mut d, profile, colors);
+        }
+    }
+    Err("HyperX Alloy Origins 60 non collegata".into())
+}
+
 fn run(shared: Arc<Shared>) {
     let mut device: Option<(hyperx::Device, &'static str)> = None;
     let mut last_try = Instant::now() - Duration::from_secs(10);
@@ -106,6 +132,31 @@ fn run(shared: Arc<Shared>) {
             preview.push(cols);
         }
         *shared.preview.write() = preview;
+
+        // salvataggio nella memoria interna: colori dell'effetto in questo istante,
+        // senza i tasti premuti; il motore si ferma finché non ha finito
+        if let Some(profile) = shared.onboard_request.lock().take() {
+            let mut still = [[0u8; 3]; hyperx::LED_COUNT];
+            for (i, k) in LAYOUT.iter().enumerate() {
+                for (j, (x, y)) in led_positions(i).into_iter().enumerate() {
+                    if let Some(&led) = k.hyperx.get(j) {
+                        still[led] = s.color_at(x, y, Some(i), t, &[]).bytes();
+                    }
+                }
+            }
+            let result = save_onboard(&mut device, profile, &still);
+            let mut st = shared.status.write();
+            st.onboard_busy = false;
+            st.onboard_ok = Some(result.is_ok());
+            st.onboard_message = Some(match &result {
+                Ok(()) => format!("Salvato nel profilo {profile} della tastiera."),
+                Err(e) => format!("Salvataggio non riuscito: {e}."),
+            });
+            if let Err(e) = &result {
+                crate::store::log(&format!("salvataggio memoria interna: {e}"));
+            }
+            continue;
+        }
 
         if !s.enabled {
             // luci personalizzate spente: la tastiera torna al suo effetto di fabbrica

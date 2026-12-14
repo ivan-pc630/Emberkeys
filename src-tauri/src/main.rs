@@ -73,6 +73,23 @@ fn set_openrgb_builtin(app: State<App>, enabled: bool) {
 }
 
 #[tauri::command]
+fn save_to_keyboard(app: State<App>, profile: u8) -> Result<(), String> {
+    if !(1..=3).contains(&profile) {
+        return Err("profilo non valido".into());
+    }
+    let mut st = app.light.status.write();
+    if st.onboard_busy {
+        return Err("salvataggio già in corso".into());
+    }
+    st.onboard_busy = true;
+    st.onboard_ok = None;
+    st.onboard_message = None;
+    drop(st);
+    *app.light.onboard_request.lock() = Some(profile);
+    Ok(())
+}
+
+#[tauri::command]
 fn get_preview(app: State<App>) -> Vec<Vec<[u8; 3]>> {
     app.light.preview.read().clone()
 }
@@ -188,7 +205,8 @@ fn main() {
             set_keyboard_config,
             open_privacy,
             open_url,
-            set_openrgb_builtin
+            set_openrgb_builtin,
+            save_to_keyboard
         ])
         .setup(move |app| {
             // avvio automatico all'accesso (nascosta, solo icona nella barra dei menu)
