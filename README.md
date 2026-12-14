@@ -17,7 +17,8 @@ It now does three things for any keyboard:
 
 Download the latest build from the [Releases](../../releases) page:
 
-- **macOS 13 or later** (Apple Silicon or Intel): `Emberkeys_x.y.z_aarch64.dmg` / `_x64.dmg`.
+- **macOS 13 or later**: `Emberkeys_x.y.z_universal.dmg` (one app for Apple Silicon and Intel).
+  The bundled OpenRGB (used only for keyboards of other brands) is the Apple Silicon build; on Intel Macs run your own OpenRGB instead.
   The app is not signed with an Apple Developer ID or notarized. The first time you open it, macOS blocks it:
   go to *System Settings → Privacy & Security*, scroll down and click **Open Anyway**.
 - **Windows 10/11**: `Emberkeys_x.y.z_x64-setup.exe` or the `.msi` installer.

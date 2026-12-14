@@ -6,7 +6,7 @@ const VERSION = "release_1.1";
 const target = process.argv[2] || process.env.EMBERKEYS_TARGET ||
   `${process.arch === "arm64" ? "aarch64" : "x86_64"}-${process.platform === "darwin" ? "apple-darwin" : process.platform === "win32" ? "pc-windows-msvc" : "unknown-linux-gnu"}`;
 const pattern =
-  target.includes("apple-darwin") ? (target.startsWith("aarch64") ? /MacOS_ARM64.*\.zip$/ : /MacOS_Intel.*\.zip$/) :
+  target.includes("apple-darwin") ? ((target.startsWith("aarch64") || target.startsWith("universal")) ? /MacOS_ARM64.*\.zip$/ : /MacOS_Intel.*\.zip$/) :
   target.includes("windows") ? /Windows_64.*\.zip$/ : null;
 if (!pattern) { console.log(`OpenRGB non incluso per ${target}`); process.exit(0); }
 
