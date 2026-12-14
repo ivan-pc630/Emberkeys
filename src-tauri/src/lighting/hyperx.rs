@@ -198,6 +198,9 @@ pub mod onboard {
         if !dev.set_report(&header(cmd, data.len() as u8)) {
             return Err(format!("comando {cmd:02X} non inviato"));
         }
+        // la tastiera prepara la memoria (cancellazione) dopo l'intestazione: NGENUITY aspetta
+        // la sua notifica, che su macOS non leggiamo; i dati inviati prima andrebbero persi
+        std::thread::sleep(Duration::from_millis(600));
         wait_echo(dev, cmd).ok_or_else(|| format!("la tastiera non ha confermato il comando {cmd:02X}"))?;
         let mut sum: u16 = 0;
         for p in data {
@@ -205,11 +208,12 @@ pub mod onboard {
                 return Err(format!("dati del comando {cmd:02X} non inviati"));
             }
             sum = p.iter().fold(sum, |a, &b| a.wrapping_add(b as u16));
-            std::thread::sleep(Duration::from_millis(4));
+            std::thread::sleep(Duration::from_millis(10));
         }
         if !dev.set_report(&header(COMMIT, 0)) {
             return Err("conferma non inviata".into());
         }
+        std::thread::sleep(Duration::from_millis(50));
         let r = wait_echo(dev, COMMIT).ok_or("la tastiera non ha confermato il salvataggio")?;
         let got = u16::from_le_bytes([r[4], r[5]]);
         if got != sum {
