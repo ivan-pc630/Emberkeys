@@ -1,0 +1,16 @@
+{
+  "name": "emberkeys",
+  "version": "2.0.0",
+  "description": "Keyboard lighting, key remapping and macros for macOS and Windows",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "license": "GPL-3.0-or-later",
+  "type": "commonjs",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "lucide-static": "^1.91.0"
+  },
+  "private": true
+}

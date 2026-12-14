@@ -1,0 +1,7 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+.DS_Store
+*.cstemp
+src-tauri/resources/openrgb.zip
+src-tauri/resources/openrgb-version.txt

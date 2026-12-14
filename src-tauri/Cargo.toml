@@ -1,0 +1,48 @@
+[package]
+name = "emberkeys"
+version = "2.0.0"
+description = "Lighting, key remapping and macros for keyboards on macOS and Windows"
+authors = ["Emberkeys contributors"]
+license = "GPL-3.0-or-later"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+cc = "1"
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-autostart = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "5"
+parking_lot = "0.12"
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+hidapi = "2"
+core-graphics = "0.24"
+core-foundation = "0.10"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+hidapi = { version = "2", default-features = false, features = ["windows-native"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_System_LibraryLoader",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+] }
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+hidapi = "2"
+zip = { version = "2", default-features = false, features = ["deflate"] }

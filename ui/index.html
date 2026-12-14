@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emberkeys</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="drag" data-tauri-drag-region></div>
+    <div class="brand"><span class="ic" data-icon="keyboard"></span>Emberkeys</div>
+    <div class="section-title">Effetti</div>
+    <nav id="effects" class="list"></nav>
+    <div class="section-title">Profili</div>
+    <div id="profiles" class="list profiles"></div>
+    <form id="profileForm" class="save-profile">
+      <input id="profileName" placeholder="Nome profilo" autocomplete="off">
+      <button type="submit" class="icon-btn" title="Salva le impostazioni attuali come profilo"><span data-icon="plus"></span></button>
+    </form>
+  </aside>
+
+  <main>
+    <div class="topbar" data-tauri-drag-region>
+      <div class="tabs" id="tabs" role="tablist">
+        <button data-tab="light" class="on" role="tab">Illuminazione</button>
+        <button data-tab="keys" role="tab">Tasti</button>
+        <button data-tab="macro" role="tab">Macro</button>
+      </div>
+    </div>
+
+    <section id="tab-light" class="tab">
+      <header class="head">
+        <div>
+          <div class="title-row">
+            <h1 id="kbName">Emberkeys</h1>
+            <button id="kbMenuBtn" class="chip" title="Tastiere collegate"></button>
+          </div>
+          <div class="status"><i id="statusDot" class="dot"></i><span id="statusText"></span></div>
+        </div>
+        <label class="switch-row">Luci personalizzate <input type="checkbox" id="enabled" class="switch"></label>
+      </header>
+      <div class="kb-wrap">
+        <div id="kb" class="kb"></div>
+        <div id="kbOverlay" class="kb-overlay hidden"></div>
+      </div>
+      <div class="columns">
+        <div class="col" id="col1"></div>
+        <div class="col" id="col2"></div>
+        <div class="col" id="col3"></div>
+      </div>
+      <footer class="foot"><i id="footDot" class="dot"></i><span id="footText"></span></footer>
+    </section>
+
+    <section id="tab-keys" class="tab hidden"></section>
+    <section id="tab-macro" class="tab hidden"></section>
+  </main>
+</div>
+<div id="kbMenu" class="popover hidden"></div>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
