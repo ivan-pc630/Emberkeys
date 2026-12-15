@@ -89,19 +89,47 @@ pub fn start(shared: Arc<Shared>) {
         .expect("thread luci");
 }
 
+/// Fotogrammi da salvare nella tastiera per le impostazioni attuali: uno solo per gli
+/// effetti fermi, altrimenti un ciclo completo dell'effetto (che la tastiera ripete in loop).
+/// Restituisce anche il valore che regola la durata di ogni fotogramma.
+fn onboard_frames(s: &LightSettings, t0: f64) -> (Vec<[[u8; 3]; hyperx::LED_COUNT]>, u8) {
+    use hyperx::onboard::{frame_seconds, MAX_FRAMES};
+    let render = |t: f64| {
+        let mut f = [[0u8; 3]; hyperx::LED_COUNT];
+        for (i, k) in LAYOUT.iter().enumerate() {
+            for (j, (x, y)) in led_positions(i).into_iter().enumerate() {
+                if let Some(&led) = k.hyperx.get(j) {
+                    f[led] = s.color_at(x, y, Some(i), t, &[]).bytes();
+                }
+            }
+        }
+        f
+    };
+    let Some(period) = s.loop_period() else {
+        return (vec![render(t0)], 0x22);
+    };
+    // fotogrammi da ~50 ms come NGENUITY; per i cicli lunghi si allungano i fotogrammi
+    // per stare nei 204 che la memoria contiene
+    let wanted = (period / MAX_FRAMES as f64 * 1000.0 - 16.5).ceil().max(34.0).min(255.0) as u8;
+    let n = ((period / frame_seconds(wanted)).round() as usize).clamp(2, MAX_FRAMES);
+    let frames = (0..n).map(|i| render(t0 + period * i as f64 / n as f64)).collect();
+    (frames, wanted)
+}
+
 /// Salva nella memoria interna della HyperX usando il collegamento già aperto,
 /// oppure aprendone uno solo per il salvataggio.
 fn save_onboard(
     device: &mut Option<(hyperx::Device, &'static str)>,
     profile: u8,
-    colors: &[[u8; 3]; hyperx::LED_COUNT],
+    frames: &[[[u8; 3]; hyperx::LED_COUNT]],
+    value: u8,
 ) -> Result<(), String> {
     if let Some((dev, _)) = device.as_mut() {
-        return hyperx::onboard::save(dev, profile, colors);
+        return hyperx::onboard::save(dev, profile, frames, value);
     }
     for m in INTERNAL {
         if let Some(mut d) = hyperx::Device::open(m.vid, m.pid) {
-            return hyperx::onboard::save(&mut d, profile, colors);
+            return hyperx::onboard::save(&mut d, profile, frames, value);
         }
     }
     Err("HyperX Alloy Origins 60 non collegata".into())
@@ -136,19 +164,16 @@ fn run(shared: Arc<Shared>) {
         // salvataggio nella memoria interna: colori dell'effetto in questo istante,
         // senza i tasti premuti; il motore si ferma finché non ha finito
         if let Some(profile) = shared.onboard_request.lock().take() {
-            let mut still = [[0u8; 3]; hyperx::LED_COUNT];
-            for (i, k) in LAYOUT.iter().enumerate() {
-                for (j, (x, y)) in led_positions(i).into_iter().enumerate() {
-                    if let Some(&led) = k.hyperx.get(j) {
-                        still[led] = s.color_at(x, y, Some(i), t, &[]).bytes();
-                    }
-                }
-            }
-            let result = save_onboard(&mut device, profile, &still);
+            let (frames, value) = onboard_frames(&s, t);
+            let result = save_onboard(&mut device, profile, &frames, value);
             let mut st = shared.status.write();
             st.onboard_busy = false;
             st.onboard_ok = Some(result.is_ok());
             st.onboard_message = Some(match &result {
+                Ok(()) if frames.len() > 1 => format!(
+                    "Salvato nel profilo {profile} della tastiera: animazione di {} fotogrammi.",
+                    frames.len()
+                ),
                 Ok(()) => format!("Salvato nel profilo {profile} della tastiera."),
                 Err(e) => format!("Salvataggio non riuscito: {e}."),
             });

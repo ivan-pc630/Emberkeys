@@ -148,6 +148,22 @@ impl Default for LightSettings {
 }
 
 impl LightSettings {
+    /// Durata in secondi di un ciclo completo dell'effetto (None se l'effetto è fermo).
+    pub fn loop_period(&self) -> Option<f64> {
+        if !self.needs_animation() {
+            return None;
+        }
+        let s = self.speed.max(0.05);
+        Some(match self.effect {
+            Effect::Onda => 4.0 / s,
+            Effect::Spettro => 1.0 / (0.06 * s),
+            Effect::Respiro => 3.2 / s,
+            Effect::Gradiente => 1.0 / (0.15 * s),
+            Effect::Pulsazione => 2.4 / s,
+            _ => return None,
+        })
+    }
+
     pub fn needs_animation(&self) -> bool {
         self.effect.is_animated() || (self.effect == Effect::Gradiente && self.animated_gradient)
     }
