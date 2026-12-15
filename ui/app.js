@@ -335,6 +335,18 @@ function renderKeys() {
         ? "Accessibilità concessa: macro e tasti che si illuminano sono attivi."
         : "Le rimappature funzionano già. Per macro e tasti che si illuminano serve il permesso Accessibilità: premi il pulsante e attiva Emberkeys nell'elenco."),
       ok ? null : h("div", {}, h("button", { class: "btn accent", onclick: () => invoke("open_privacy", { which: "accessibility" }) }, ic("external-link", 14), "Concedi Accessibilità"))));
+    cards.push(h("div", { class: "card" },
+      h("h4", {}, ic("keyboard"), "Tasti Mac sempre attivi",
+        h("span", { class: "badge" + (S.general.keepMacKeys ? " ok" : "") }, S.general.keepMacKeys ? "attivo" : "spento")),
+      h("label", { class: "opt" },
+        h("div", { class: "txt" }, h("b", {}, "Mantieni i tasti Mac anche con Emberkeys chiusa"),
+          h("span", {}, "macOS riapplica tasti F, ⌘/⌥ e gli altri tasti quando colleghi la tastiera e all'accensione. Non resta in esecuzione: si avvia per un paio di secondi solo in quei momenti. Le macro richiedono comunque Emberkeys aperta.")),
+        h("input", { type: "checkbox", class: "switch", checked: !!S.general.keepMacKeys, onchange: async (e) => {
+            const on = e.target.checked;
+            try { await invoke("set_keep_mac_keys", { enabled: on }); S.general.keepMacKeys = on; }
+            catch (err) { e.target.checked = !on; alert("Non è stato possibile attivarlo: " + err); }
+            renderKeys();
+          } }))));
   }
   const ext = S.keyboards.filter((k) => !k.builtIn);
   if (!ext.length) cards.push(h("div", { class: "empty" }, ic("cable", 34), "Collega una tastiera esterna per configurarne i tasti."));

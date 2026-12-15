@@ -168,11 +168,14 @@ pub struct General {
     /// avvia l'OpenRGB incluso per le tastiere RGB di altre marche
     #[serde(default = "d_true")]
     pub openrgb_builtin: bool,
+    /// macOS: servizio che riapplica i tasti Mac anche con Emberkeys chiusa
+    #[serde(default)]
+    pub keep_mac_keys: bool,
 }
 
 impl Default for General {
     fn default() -> Self {
-        General { openrgb_builtin: true }
+        General { openrgb_builtin: true, keep_mac_keys: false }
     }
 }
 

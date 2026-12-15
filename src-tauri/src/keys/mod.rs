@@ -4,6 +4,8 @@
 #[cfg(target_os = "macos")]
 mod mac;
 #[cfg(target_os = "macos")]
+pub mod agent;
+#[cfg(target_os = "macos")]
 use mac as platform;
 
 #[cfg(target_os = "windows")]

@@ -140,8 +140,28 @@ fn set_keyboard_config(app: State<App>, id: String, config: KeyboardConfig) {
     let mut c = app.keys.configs.write();
     c.insert(id, config);
     store::save("keyboards.json", &*c);
+    #[cfg(target_os = "macos")]
+    if app.general.lock().keep_mac_keys {
+        let _ = keys::agent::install(&c);
+    }
     drop(c);
     app.keys.mark_dirty();
+}
+
+#[tauri::command]
+fn set_keep_mac_keys(app: State<App>, enabled: bool) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        if enabled {
+            keys::agent::install(&app.keys.configs.read())?;
+        } else {
+            keys::agent::uninstall();
+        }
+    }
+    let mut g = app.general.lock();
+    g.keep_mac_keys = enabled;
+    store::save("general.json", &*g);
+    Ok(())
 }
 
 #[tauri::command]
@@ -174,6 +194,12 @@ fn show_main(app: &tauri::AppHandle) {
 }
 
 fn main() {
+    // avviata da launchd solo per riapplicare i tasti: nessuna finestra, esce subito
+    #[cfg(target_os = "macos")]
+    if std::env::args().any(|a| a == "--apply-keys") {
+        keys::agent::run_once();
+        return;
+    }
     let settings = store::load_settings();
     let light = Shared::new(settings);
     let keys = KeyShared::new(store::load_keyboard_configs(), store::load_macros());
@@ -206,9 +232,18 @@ fn main() {
             open_privacy,
             open_url,
             set_openrgb_builtin,
+            set_keep_mac_keys,
             save_to_keyboard
         ])
         .setup(move |app| {
+            // servizio "tasti Mac sempre attivi": aggiornato a ogni avvio (percorso dell'app)
+            #[cfg(target_os = "macos")]
+            {
+                let state = app.state::<App>();
+                if state.general.lock().keep_mac_keys {
+                    let _ = keys::agent::install(&state.keys.configs.read());
+                }
+            }
             // avvio automatico all'accesso (nascosta, solo icona nella barra dei menu)
             {
                 use tauri_plugin_autostart::ManagerExt;
