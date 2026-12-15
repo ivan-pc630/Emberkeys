@@ -1,6 +1,6 @@
 [package]
 name = "emberkeys"
-version = "2.1.0"
+version = "2.2.0"
 description = "Lighting, key remapping and macros for keyboards on macOS and Windows"
 authors = ["Emberkeys contributors"]
 license = "GPL-3.0-or-later"

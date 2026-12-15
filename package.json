@@ -1,6 +1,6 @@
 {
   "name": "emberkeys",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Keyboard lighting, key remapping and macros for macOS and Windows",
   "scripts": {
     "dev": "tauri dev",
