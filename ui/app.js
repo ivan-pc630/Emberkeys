@@ -305,7 +305,7 @@ function onboardBlock() {
     h("button", { class: p === onboardProfile ? "on" : "", disabled: busy, title: "Profilo " + p,
       onclick: () => { onboardProfile = p; renderKeys(); } }, String(p))));
   const msg = busy ? "Salvataggio in corso (fino a 15 secondi per le animazioni)… non scollegare la tastiera."
-    : S.light.onboardMessage || "Salva l'effetto come lo vedi ora, anche animato: la tastiera lo ripete da sola anche con Emberkeys chiusa o su un altro computer. Il gradiente e l'onda girano in loop; i tasti che si illuminano alla pressione restano solo nell'app.";
+    : S.light.onboardMessage || "Salva l'effetto come lo vedi ora, anche animato: la tastiera lo ripete da sola anche con Emberkeys chiusa o su un altro computer. Gli effetti animati girano in loop; i tasti che si illuminano diventano l'effetto a pressione della tastiera (Tasto = Fade, Increspatura = Explosion, Riga = Flame).";
   return h("div", { class: "opt", style: "margin-top:6px" },
     h("div", { class: "txt" }, h("b", {}, "Salva le luci nella tastiera"),
       h("span", { style: S.light.onboardOk === false ? "color:var(--warn)" : "" }, msg)),

@@ -116,6 +116,28 @@ fn onboard_frames(s: &LightSettings, t0: f64) -> (Vec<[[u8; 3]; hyperx::LED_COUN
     (frames, wanted)
 }
 
+/// Tasti che si illuminano alla pressione: nella memoria interna diventano uno degli
+/// effetti a pressione della tastiera, con lo stesso colore e una durata simile.
+fn onboard_trigger(s: &LightSettings) -> Option<hyperx::onboard::Trigger> {
+    use crate::model::ReactiveStyle;
+    if !s.reactive {
+        return None;
+    }
+    let kind = match s.reactive_style {
+        ReactiveStyle::Tasto => 0x04,        // Fade
+        ReactiveStyle::Increspatura => 0x05, // Explosion
+        ReactiveStyle::Riga => 0x06,         // Flame
+    };
+    // misurato: 0x00 ≈ 0,4 s, 0x3F ≈ 3 s
+    let speed = ((s.reactive_duration - 0.4) / 0.041).round().clamp(0.0, 255.0) as u8;
+    Some(hyperx::onboard::Trigger {
+        kind,
+        color: s.reactive_color.scaled(s.brightness).bytes(),
+        random: s.reactive_rainbow,
+        speed,
+    })
+}
+
 /// Salva nella memoria interna della HyperX usando il collegamento già aperto,
 /// oppure aprendone uno solo per il salvataggio.
 fn save_onboard(
@@ -123,13 +145,14 @@ fn save_onboard(
     profile: u8,
     frames: &[[[u8; 3]; hyperx::LED_COUNT]],
     value: u8,
+    trigger: Option<hyperx::onboard::Trigger>,
 ) -> Result<(), String> {
     if let Some((dev, _)) = device.as_mut() {
-        return hyperx::onboard::save(dev, profile, frames, value);
+        return hyperx::onboard::save(dev, profile, frames, value, trigger);
     }
     for m in INTERNAL {
         if let Some(mut d) = hyperx::Device::open(m.vid, m.pid) {
-            return hyperx::onboard::save(&mut d, profile, frames, value);
+            return hyperx::onboard::save(&mut d, profile, frames, value, trigger);
         }
     }
     Err("HyperX Alloy Origins 60 non collegata".into())
@@ -165,7 +188,8 @@ fn run(shared: Arc<Shared>) {
         // senza i tasti premuti; il motore si ferma finché non ha finito
         if let Some(profile) = shared.onboard_request.lock().take() {
             let (frames, value) = onboard_frames(&s, t);
-            let result = save_onboard(&mut device, profile, &frames, value);
+            let trigger = onboard_trigger(&s);
+            let result = save_onboard(&mut device, profile, &frames, value, trigger);
             let mut st = shared.status.write();
             st.onboard_busy = false;
             st.onboard_ok = Some(result.is_ok());

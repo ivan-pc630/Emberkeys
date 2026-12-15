@@ -167,6 +167,19 @@ pub mod onboard {
         (v as f64 + 16.5) / 1000.0
     }
 
+    /// Effetto "a pressione" calcolato dalla tastiera stessa (il solo tipo di effetto
+    /// interattivo che la memoria interna conserva).
+    #[derive(Clone, Copy, Debug)]
+    pub struct Trigger {
+        /// 0x04 = Fade (solo il tasto premuto), 0x05 = Explosion (si allarga), 0x06 = Flame
+        pub kind: u8,
+        pub color: [u8; 3],
+        /// colore casuale a ogni pressione
+        pub random: bool,
+        /// velocità invertita: 0x00 = più veloce, 0xFF = più lento (0x3F ≈ 3 s per Fade)
+        pub speed: u8,
+    }
+
     fn header(cmd: u8, npkt: u16) -> [u8; 64] {
         let mut h = [0u8; 64];
         h[0] = 0x04;
@@ -261,6 +274,7 @@ pub mod onboard {
         profile: u8,
         frames: &[[[u8; 3]; LED_COUNT]],
         frame_value: u8,
+        trigger: Option<Trigger>,
     ) -> Result<(), String> {
         if !(1..=3).contains(&profile) {
             return Err("profilo non valido".into());
@@ -298,7 +312,16 @@ pub mod onboard {
         eff[59] = frame_value;
         eff[60] = (n >> 8) as u8;
         eff[61] = (n & 0xFF) as u8;
-        write_block(dev, hi | 0x03, &[signed(eff), signed([0u8; 64])])?;
+        // secondo pacchetto: effetto a pressione (tipo, colore, casuale, velocità)
+        let mut trig = [0u8; 64];
+        if let Some(t) = trigger {
+            trig[0] = t.kind;
+            trig[1..4].copy_from_slice(&t.color);
+            trig[5..8].copy_from_slice(&t.color);
+            trig[57] = t.random as u8;
+            trig[59] = t.speed;
+        }
+        write_block(dev, hi | 0x03, &[signed(eff), signed(trig)])?;
 
         // 3. identificatori del profilo
         let mut ids = [0u8; 64];
