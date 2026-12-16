@@ -8,6 +8,31 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 pub const LABEL: &str = "io.github.ivan-pc630.emberkeys.keys";
+/// In Impostazioni > Generali > Elementi login i servizi con questo identificativo
+/// compaiono sotto Emberkeys, con la sua icona, invece che come voci "exec" separate.
+pub const BUNDLE_ID: &str = "io.github.ivan-pc630.emberkeys";
+
+/// Il plugin di avvio automatico scrive ~/Library/LaunchAgents/Emberkeys.plist senza
+/// AssociatedBundleIdentifiers: lo completiamo noi, così anche quella voce è attribuita all'app.
+pub fn tag_login_item() {
+    let Some(path) = dirs::home_dir().map(|h| h.join("Library/LaunchAgents/Emberkeys.plist")) else { return };
+    let Ok(text) = std::fs::read_to_string(&path) else { return };
+    if text.contains(BUNDLE_ID) {
+        return;
+    }
+    let empty = "<key>AssociatedBundleIdentifiers</key>\n  <array></array>";
+    let tagged = format!("<key>AssociatedBundleIdentifiers</key>\n  <array><string>{BUNDLE_ID}</string></array>");
+    let new = if text.contains(empty) {
+        text.replacen(empty, &tagged, 1)
+    } else if let Some(i) = text.find("<key>Label</key>") {
+        format!("{}<key>AssociatedBundleIdentifiers</key><array><string>{BUNDLE_ID}</string></array>\n  {}", &text[..i], &text[i..])
+    } else {
+        return;
+    };
+    if std::fs::write(&path, new).is_err() {
+        crate::store::log("avvio automatico: impossibile aggiornare Emberkeys.plist");
+    }
+}
 
 extern "C" {
     fn ek_listen_events();
@@ -71,6 +96,8 @@ pub fn install(configs: &KeyboardConfigs) -> Result<(), String> {
 <plist version="1.0">
 <dict>
   <key>Label</key><string>{LABEL}</string>
+  <key>AssociatedBundleIdentifiers</key>
+  <array><string>{BUNDLE_ID}</string></array>
   <key>ProgramArguments</key>
   <array>
     <string>{}</string>

@@ -135,3 +135,22 @@ input[type=range] { flex: 1; accent-color: var(--accent); }
 .popover .title { color: var(--soft); font-size: 11px; padding: 4px 8px; font-weight: 600; }
 
 @media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
+
+/* scheda Mouse */
+.mouse-art { display: grid; place-items: center; height: clamp(220px, 42vh, 400px); margin: -6px 0 10px; flex: none; }
+.mouse-art .model { position: relative; height: 100%; aspect-ratio: 1520 / 800; max-width: 100%; }
+.mouse-art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mouse-art .lit { position: absolute; inset: 0; mix-blend-mode: screen; transition: opacity .25s; }
+.mouse-art .led { position: absolute; inset: 0; transition: background-color .25s;
+  -webkit-mask: url("img/mouse-light.webp") center / 100% 100% no-repeat; mask: url("img/mouse-light.webp") center / 100% 100% no-repeat; }
+.mouse-art .led.breathe { animation: led-breathe 3s ease-in-out infinite; }
+.mouse-art .led.cycle { animation: led-cycle 3s linear infinite; }
+@keyframes led-breathe { 50% { opacity: .08; } }
+@keyframes led-cycle { 0%, 100% { background-color: #f00; } 17% { background-color: #ff0; } 33% { background-color: #0f0; } 50% { background-color: #0ff; } 67% { background-color: #00f; } 83% { background-color: #f0f; } }
+@media (prefers-reduced-motion: reduce) { .mouse-art .led { animation: none !important; } }
+.pick { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); flex: none; }
+.mkeys { display: grid; grid-auto-flow: column; grid-template-rows: repeat(6, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 26px; }
+.mkey { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mkey .cap { min-width: 52px; text-align: center; font-size: 12px; font-weight: 600; padding: 4px 6px; border-radius: 6px;
+  background: linear-gradient(#333336, #1c1c1e); border: 1px solid rgba(255,255,255,.1); }
+.mkey select { min-width: 0; width: 100%; }

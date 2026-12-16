@@ -139,6 +139,9 @@ pub struct LightSettings {
     pub reactive_rainbow: bool,
     #[serde(default = "d_dur")]
     pub reactive_duration: f64,
+    /// solo nei profili: le luci del mouse salvate insieme a quelle della tastiera
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mouse: Option<crate::mouse::MouseSettings>,
 }
 
 impl Default for LightSettings {

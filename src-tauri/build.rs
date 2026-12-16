@@ -4,6 +4,9 @@ fn main() {
         cc::Build::new().file("native/hxusb.c").compile("hxusb");
         // servizio "tasti Mac sempre attivi" (eventi di launchd)
         cc::Build::new().file("native/agent.c").compile("ekagent");
+        // feature report HID per il mouse
+        cc::Build::new().file("native/usbctl.c").compile("ekusbctl");
+        println!("cargo:rerun-if-changed=native/usbctl.c");
         println!("cargo:rerun-if-changed=native/agent.c");
         println!("cargo:rustc-link-lib=framework=IOKit");
         println!("cargo:rustc-link-lib=framework=CoreFoundation");

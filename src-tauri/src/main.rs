@@ -5,6 +5,7 @@ mod devices;
 mod keys;
 mod lighting;
 mod model;
+mod mouse;
 mod store;
 
 use keys::KeyShared;
@@ -22,6 +23,7 @@ use tauri::{Manager, State, WindowEvent};
 struct App {
     light: Arc<Shared>,
     keys: Arc<KeyShared>,
+    mouse: Arc<mouse::MouseShared>,
     profiles: Mutex<BTreeMap<String, LightSettings>>,
     general: Mutex<store::General>,
     openrgb_zip: Mutex<Option<std::path::PathBuf>>,
@@ -39,6 +41,8 @@ struct Snapshot {
     light: LightStatus,
     permissions: keys::Permissions,
     general: store::General,
+    mouse: mouse::MouseStatus,
+    mouse_settings: Option<mouse::MouseSettings>,
 }
 
 #[tauri::command]
@@ -57,7 +61,25 @@ fn get_state(app: State<App>) -> Snapshot {
         },
         permissions: app.keys.permissions.read().clone(),
         general: app.general.lock().clone(),
+        mouse: app.mouse.status.read().clone(),
+        mouse_settings: app.mouse.settings.read().clone(),
     }
+}
+
+#[tauri::command]
+fn set_mouse(app: State<App>, settings: mouse::MouseSettings) {
+    store::save("mouse.json", &settings);
+    app.mouse.set(settings);
+}
+
+#[tauri::command]
+fn get_mouse_actions() -> Vec<mouse::Action> {
+    mouse::actions()
+}
+
+#[tauri::command]
+fn set_mouse_buttons(app: State<App>, buttons: Vec<(usize, String)>) -> Result<(), String> {
+    app.mouse.set_buttons(buttons)
 }
 
 #[tauri::command]
@@ -107,6 +129,7 @@ fn save_profile(app: State<App>, name: String) -> Vec<String> {
     if !name.is_empty() {
         let mut s = app.light.settings.read().clone();
         s.enabled = true;
+        s.mouse = app.mouse.settings.read().clone();
         p.insert(name, s);
         store::save("profiles.json", &*p);
     }
@@ -115,7 +138,12 @@ fn save_profile(app: State<App>, name: String) -> Vec<String> {
 
 #[tauri::command]
 fn load_profile(app: State<App>, name: String) -> Option<LightSettings> {
-    let s = app.profiles.lock().get(&name).cloned()?;
+    let mut s = app.profiles.lock().get(&name).cloned()?;
+    // i profili salvati prima del supporto al mouse non lo toccano
+    if let Some(m) = s.mouse.take() {
+        store::save("mouse.json", &m);
+        app.mouse.set(m);
+    }
     *app.light.settings.write() = s.clone();
     store::save("current.json", &s);
     Some(s)
@@ -205,6 +233,8 @@ fn main() {
     let keys = KeyShared::new(store::load_keyboard_configs(), store::load_macros());
     lighting::start(light.clone());
     keys::start(keys.clone(), light.clone());
+    let mouse = mouse::MouseShared::new(store::load("mouse.json"));
+    mouse::start(mouse.clone(), light.clone());
 
     let start_hidden = std::env::args().any(|a| a == "--hidden");
 
@@ -216,6 +246,7 @@ fn main() {
         .manage(App {
             light: light.clone(),
             keys,
+            mouse,
             profiles: Mutex::new(store::load_profiles()),
             general: Mutex::new(store::load_general()),
             openrgb_zip: Mutex::new(None),
@@ -224,6 +255,9 @@ fn main() {
             get_state,
             get_preview,
             set_settings,
+            set_mouse,
+            get_mouse_actions,
+            set_mouse_buttons,
             save_profile,
             load_profile,
             delete_profile,
@@ -253,6 +287,8 @@ fn main() {
                         store::log(&format!("avvio automatico non attivato: {e}"));
                     }
                 }
+                #[cfg(target_os = "macos")]
+                keys::agent::tag_login_item();
             }
             // OpenRGB incluso: per le tastiere RGB di altre marche
             let zip = app.path().resolve("openrgb.zip", tauri::path::BaseDirectory::Resource).ok();

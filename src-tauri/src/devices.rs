@@ -51,6 +51,9 @@ pub fn scan(openrgb_names: &[String]) -> Vec<Keyboard> {
             continue; // tastiera virtuale
         }
         let (vid, pid) = (d.vendor_id(), d.product_id());
+        if crate::mouse::is_mouse(vid, pid) {
+            continue; // i tasti laterali del mouse si presentano come una tastiera
+        }
         let built_in = (vid == 0x05AC && name.to_lowercase().contains("internal")) || vid == 0;
         let connection = if built_in {
             "Integrata".to_string()
